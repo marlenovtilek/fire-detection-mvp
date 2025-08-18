@@ -22,3 +22,4 @@ venv/
 # Migrations (опционально)
 */migrations/*.py
 !*/migrations/__init__.py
+infrastructure/mqtt/config/passwd

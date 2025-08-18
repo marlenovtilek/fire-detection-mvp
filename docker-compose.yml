@@ -1,0 +1,73 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:14-alpine
+    container_name: fire_detection_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    env_file:
+      - ./.env
+    restart: unless-stopped
+
+  mqtt:
+    image: eclipse-mosquitto:latest
+    container_name: mqtt_service
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./infrastructure/mqtt/config:/mosquitto/config
+    restart: unless-stopped
+
+  frigate:
+    # --- ИЗМЕНЕНИЕ 1: Обновляем образ ---
+    image: ghcr.io/blakeblackshear/frigate:stable
+    container_name: frigate_sensor
+    restart: unless-stopped
+    shm_size: '512m'
+    devices:
+      - "/dev/video0:/dev/video0"
+    privileged: true
+    ports:
+      - "5000:5000"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      # --- ИЗМЕНЕНИЕ 2: Убираем read-only флаг ---
+      - ./infrastructure/frigate/config.yml:/config/config.yml
+    env_file:
+      - ./.env
+    depends_on:
+      - mqtt
+
+  django_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: django_app
+    restart: unless-stopped
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - mqtt
+    env_file:
+      - ./.env
+
+  ai_service:
+    build:
+      context: ./ai_service
+      dockerfile: Dockerfile.ai_service
+    container_name: ai_service
+    restart: unless-stopped
+    volumes:
+      - ./ai_service/models:/models:ro
+      
+    depends_on:
+      - mqtt
+    env_file:
+      - ./.env
+
+volumes:
+  postgres_data: 

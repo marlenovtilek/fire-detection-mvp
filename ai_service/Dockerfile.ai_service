@@ -1,0 +1,24 @@
+FROM python:3.12-slim
+
+# Устанавливаем только нужные системные библиотеки
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Обновляем pip и setuptools
+RUN pip install --upgrade pip setuptools wheel
+
+# Ставим сначала тяжёлые зависимости отдельно, чтобы уменьшить кэш
+# CPU-версия PyTorch (если GPU не нужен)
+RUN pip install --no-cache-dir torch==2.3.1+cpu torchvision==0.18.1+cpu -f https://download.pytorch.org/whl/cpu/torch_stable.html
+
+# Остальные зависимости
+COPY requirements_ai.txt .
+RUN pip install --no-cache-dir -r requirements_ai.txt
+
+# Копируем код
+COPY . /app
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

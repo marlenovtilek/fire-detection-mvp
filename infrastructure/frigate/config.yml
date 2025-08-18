@@ -1,0 +1,35 @@
+mqtt:
+  host: '!env_var MQTT_HOST'
+  user: '!env_var MQTT_USER'
+  password: '!env_var MQTT_PASSWORD'
+
+detectors:
+  cpu1:
+    type: cpu
+
+cameras:
+  my_camera:
+    ffmpeg:
+      inputs:
+        - path: /dev/video0
+          roles:
+            - detect
+            - record
+          # MJPEG — рекомендую этот режим для стабильности и совместимости с фильтрами Frigate
+          input_args: -f v4l2 -input_format mjpeg -video_size 640x640 -framerate 10
+    detect:
+      width: 1280
+      height: 720
+      fps: 10
+
+    objects:
+      track:
+        - person
+
+    snapshots:
+      enabled: true
+      bounding_box: false
+      height: 480
+      quality: 85
+
+version: 0.16-0
